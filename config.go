@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,13 +55,19 @@ func parseConfig() (string, string, error) {
 		return "", "", fmt.Errorf("api_key not found in config")
 	}
 
-	apiURL = strings.TrimSuffix(apiURL, "/")
-
-	if apiURL == "https://wakapi.dev/api" {
-		apiURL = "https://wakapi.dev/api/compat/wakatime"
+	parsedURL, err := url.Parse(strings.TrimSpace(apiURL))
+	if err != nil {
+		return "", "", fmt.Errorf("invalid api_url: %w", err)
 	}
 
-	return apiURL, apiKey, nil
+	// We assume that if the URL does not contain "api.wakatime.com", the user is using Wakapi,
+	// an open-source, self-hosted alternative backend to WakaTime.
+	// Wakapi implements a compatible API but requires this path segment to access the WakaTime-compatible endpoints.
+	if !strings.Contains(parsedURL.Host, "api.wakatime.com") {
+		parsedURL.Path = strings.TrimSuffix(parsedURL.Path, "/") + "/compat/wakatime"
+	}
+
+	return parsedURL.String(), apiKey, nil
 }
 
 func getConfigPath() string {
