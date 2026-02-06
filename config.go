@@ -71,12 +71,20 @@ func parseConfig() (string, string, error) {
 }
 
 func getConfigPath() string {
-	var configFile string
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		ui.Errorln("Error getting home directory: %v\n", err)
+	wakatimeHome := os.Getenv("WAKATIME_HOME")
+	if wakatimeHome == "" {
+		homeDir, err := os.UserHomeDir()
+		if err != nil {
+			ui.Errorln("Error getting home directory: %v\n", err)
+		}
+		wakatimeHome = homeDir
 	}
-	configFile = filepath.Join(homeDir, ".wakatime.cfg")
 
-	return configFile
+	configPath := filepath.Join(wakatimeHome, ".wakatime.cfg")
+
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		ui.Errorln("Error, config file does not exist: %s\n", configPath)
+	}
+
+	return configPath
 }

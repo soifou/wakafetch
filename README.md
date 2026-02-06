@@ -105,17 +105,21 @@ go build
 
 ## 🔧 Configuration
 
-`wakafetch` looks for a `.wakatime.cfg` file in your home directory (`~/.wakatime.cfg`). Get your API key from your WakaTime/Wakapi settings page.
+To retrieve your coding statistics, `wakafetch` first searches for the `.wakatime.cfg` configuration file, defaulting to `~/.wakatime.cfg`. If the `WAKATIME_HOME` environment variable is defined, it will instead use the `.wakatime.cfg` file found in that specified directory.
+
 The config file should look like this:
 
 ```ini
 [settings]
-api_key = your-super-secret-api-key
+api_key = your-super-secret-api-key # Get your API key from your WakaTime/Wakapi settings page.
 api_url = https://wakatime.com/api # Optional: for Wakapi: https://wakapi.dev/api, or your self hosted instance URL
 ```
 
 > [!NOTE]
 > This config is already set up if you installed WakaTime extension for your editor.
+
+For more information about the structure of the `.wakatime.cfg` configuration file, please refer to [this link]([https://github.com/wakatime/wakatime-cli/blob/develop/USAGE.md]).
+
 -----
 
 ## 💡 Usage
