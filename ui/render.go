@@ -35,14 +35,18 @@ func processCardConfigs(configs []CardConfig) ([]string, int) {
 	maxWidth := 0
 	for _, config := range configs {
 		maxWidth = max(maxWidth, config.Width)
+		maxWidth = max(maxWidth, visibleWidth(config.Title))
+
+		for _, line := range config.Lines {
+			maxWidth = max(maxWidth, visibleWidth(line))
+		}
 	}
 
 	// Create cards using the max width
 	var allCards []string
 	var finalCardWidth int
 	for _, config := range configs {
-		rightPad := maxWidth - config.Width
-		cardLines, cardWidth := cardify(config.Lines, config.Title, maxWidth, rightPad)
+		cardLines, cardWidth := cardify(config.Lines, config.Title, maxWidth)
 		finalCardWidth = cardWidth
 		for range gapY {
 			allCards = append(allCards, strings.Repeat(" ", cardWidth))
@@ -63,7 +67,9 @@ func render(p *DisplayPayload) {
 	fields, fieldsWidth := fieldsStr(p.Heading, p.Stats)
 	langLimit := len(fields)
 	langGraph, langWidth := graphStr(p.Languages, langLimit)
-	shrink := getTerminalCols() < 96
+
+	// FIXME: This is very approximative. Use a smarter and dynamic threshold instead.
+	shrink := getTerminalCols() < 100
 
 	if p.Full {
 		projectsLines, projectsWidth := graphStr(p.Projects, 0)
@@ -105,7 +111,7 @@ func render(p *DisplayPayload) {
 		}
 		renderCardSection(fullSection)
 	} else {
-		langGraphCard, langWidth := cardify(langGraph, "Languages", langWidth, 0)
+		langGraphCard, langWidth := cardify(langGraph, "Languages", langWidth)
 		if shrink {
 			printStrs(langGraphCard)
 			printStrs(fields)
@@ -159,7 +165,7 @@ func fieldsStr(heading string, stats []Field) ([]string, int) {
 	}
 	output = append(output, headingLine)
 
-	separatorLine := fmt.Sprintf("%-*s", maxWidth, strings.Repeat("-", len(heading)))
+	separatorLine := strings.Repeat("-", maxWidth)
 	output = append(output, separatorLine)
 
 	for _, kv := range stats {
@@ -178,28 +184,30 @@ func printStrs(strs []string) {
 	}
 }
 
-func printLeftRight(left, right []string, spacing, leftWidth int) {
+func printLeftRight(left, right []string, spacing, _ int) {
 	space := strings.Repeat(" ", spacing)
 
-	for i, line := range left {
-		if i >= len(right) {
-			fmt.Println(line)
-			continue
+	leftWidth := getMaxWidth(left)
+	rightWidth := getMaxWidth(right)
+
+	maxHeight := max(len(left), len(right))
+
+	for i := range maxHeight {
+		var l, r string
+
+		if i < len(left) {
+			l = padToWidth(left[i], leftWidth)
+		} else {
+			l = strings.Repeat(" ", leftWidth)
 		}
-		fmt.Println(line + space + right[i])
-	}
-	if len(left) == 0 {
-		spacing = 0
-		leftWidth = 0
-	}
-	if len(left) < len(right) {
-		pad := 0
-		if len(left) > 0 {
-			pad = leftWidth + spacing
+
+		if i < len(right) {
+			r = padToWidth(right[i], rightWidth)
+		} else {
+			r = ""
 		}
-		for i := len(left); i < len(right); i++ {
-			fmt.Println(strings.Repeat(" ", pad) + right[i])
-		}
+
+		fmt.Println(l + space + r)
 	}
 }
 

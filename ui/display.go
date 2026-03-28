@@ -182,13 +182,13 @@ func DisplayBreakdown(data []types.DayData, heading string) {
 		return
 	}
 	dailyTable, tableWidth := dailyBreakdownStr(data)
-	cardTable, _ := cardify(dailyTable, heading, tableWidth, 0)
+	cardTable, _ := cardify(dailyTable, heading, tableWidth)
 	printStrs(cardTable)
 	if Clr.Blue == "" {
 		return // dont display heatmap if colors disabled
 	}
 	heatmapStrs, heatmapWidth := heatmap(data)
-	cardHeatmap, _ := cardify(heatmapStrs, "Heatmap", heatmapWidth, 0)
+	cardHeatmap, _ := cardify(heatmapStrs, "Heatmap", heatmapWidth)
 	printStrs(cardHeatmap)
 }
 
@@ -204,7 +204,7 @@ func DisplayHeatmap(data []types.DayData, heading string) {
 		return
 	}
 
-	cardHeatmap, _ := cardify(heatmapStrs, heading, heatmapWidth, 0)
+	cardHeatmap, _ := cardify(heatmapStrs, heading, heatmapWidth)
 	printStrs(cardHeatmap)
 }
 

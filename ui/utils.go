@@ -3,11 +3,69 @@ package ui
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/sahaj-b/wakafetch/types"
 )
+
+var ansiRegex = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+func stringWidth(s string) int {
+	w := 0
+	for _, r := range s {
+		if r >= 0x1100 && r <= 0x115F || // Hangul Jamo init. consonants
+			r >= 0x2329 && r <= 0x232A || // angle brackets
+			r >= 0x2E80 && r <= 0x2E99 || // CJK vertical
+			r >= 0x2E9B && r <= 0x2EF3 || // CJK vertical
+			r >= 0x2F00 && r <= 0x2FD5 || // Kangxi radicals
+			r >= 0x2FF0 && r <= 0x2FFB || // Ideographic desc.
+			r >= 0x3000 && r <= 0x303E || // CJK symbols
+			r >= 0x3040 && r <= 0x309F || // Hiragana
+			r >= 0x30A0 && r <= 0x30FF || // Katakana
+			r >= 0x3130 && r <= 0x318F || // Hangul compat.
+			r >= 0x31F0 && r <= 0x31FF || // Katakana extension
+			r >= 0x3400 && r <= 0x4DB5 || // CJK extension A
+			r >= 0x4E00 && r <= 0x9FFF || // CJK ideographs
+			r >= 0xAC00 && r <= 0xD7AF || // Hangul syllables
+			r >= 0xF900 && r <= 0xFAFF || // CJK compat. ideographs
+			r >= 0xFE10 && r <= 0xFE19 || // Vertical forms
+			r >= 0xFE30 && r <= 0xFE6F || // CJK vertical compat.
+			r >= 0xFF00 && r <= 0xFF60 || // Fullwidth ASCII
+			r >= 0xFFE0 && r <= 0xFFE6 || // Fullwidth symbols
+			r >= 0x20000 && r <= 0x2FFFD || r >= 0x30000 && r <= 0x3FFFD {
+			w += 2
+		} else {
+			w++
+		}
+	}
+	return w
+}
+
+func stripANSI(s string) string {
+	return ansiRegex.ReplaceAllString(s, "")
+}
+
+func visibleWidth(s string) int {
+	return stringWidth(stripANSI(s))
+}
+
+func getMaxWidth(lines []string) int {
+	maxW := 0
+	for _, l := range lines {
+		w := visibleWidth(l)
+		if w > maxW {
+			maxW = w
+		}
+	}
+	return maxW
+}
+
+func padToWidth(s string, width int) string {
+	pad := max(width-visibleWidth(s), 0)
+	return s + strings.Repeat(" ", pad)
+}
 
 func formatDateRange(start, end string) string {
 	if start == "" || end == "" {

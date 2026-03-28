@@ -2,7 +2,7 @@ package ui
 
 import "strings"
 
-func cardify(content []string, header string, contentWidth int, rightPad int) ([]string, int) {
+func cardify(content []string, header string, contentWidth int) ([]string, int) {
 	var (
 		borderTopLeft     = Clr.MidGray + "╭" + Clr.Reset
 		borderTopRight    = Clr.MidGray + "╮" + Clr.Reset
@@ -20,10 +20,10 @@ func cardify(content []string, header string, contentWidth int, rightPad int) ([
 
 	// if header is longer than content, adjust card width
 	if len(header) > contentWidth {
-		cardWidth = len(header) + 4
+		cardWidth = visibleWidth(header) + 4
 	}
 
-	availableSpace := max(0, cardWidth-len(header)-2) // -2 for corner chars
+	availableSpace := max(0, cardWidth-visibleWidth(header)-2) // -2 for corner chars
 
 	leftPadding := availableSpace / 2
 	rightPadding := availableSpace - leftPadding
@@ -39,15 +39,15 @@ func cardify(content []string, header string, contentWidth int, rightPad int) ([
 
 	// content lines
 	for _, line := range content {
-		padding := max(0, cardWidth-contentWidth-4) + rightPad
+		lineWidth := visibleWidth(line)
+		padding := max(0, cardWidth-lineWidth-4)
 		contentLine := borderVertical + " " + line + strings.Repeat(" ", padding) + " " + borderVertical
 		result = append(result, contentLine)
 	}
 
 	// bottom border
-	actualCardWidth := cardWidth + rightPad
-	bottomLine := borderBottomLeft + strings.Repeat(borderHorizontal, actualCardWidth-2) + borderBottomRight
+	bottomLine := borderBottomLeft + strings.Repeat(borderHorizontal, cardWidth-2) + borderBottomRight
 	result = append(result, bottomLine)
 
-	return result, actualCardWidth
+	return result, cardWidth
 }
