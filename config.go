@@ -5,11 +5,45 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"github.com/sahaj-b/wakafetch/ui"
 )
+
+func extractValue(line string) string {
+	parts := strings.SplitN(line, "=", 2)
+	if len(parts) == 2 {
+		return strings.TrimSpace(parts[1])
+	}
+
+	return ""
+}
+
+func getAPIKeyFromVault(vaultCmd string) (string, error) {
+	if vaultCmd == "" {
+		return "", fmt.Errorf("vault command is empty")
+	}
+
+	cmdParts := strings.Fields(vaultCmd)
+	if len(cmdParts) == 0 {
+		return "", fmt.Errorf("api_key_vault_cmd %q: no command", vaultCmd)
+	}
+
+	cmd := exec.Command(cmdParts[0], cmdParts[1:]...)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("api_key_vault_cmd %q: %w", vaultCmd, err)
+	}
+
+	key := strings.TrimSpace(string(out))
+	if key == "" {
+		return "", fmt.Errorf("api_key_vault_cmd %q: empty output", vaultCmd)
+	}
+
+	return key, nil
+}
 
 func parseConfig() (string, string, error) {
 	configPath := getConfigPath()
@@ -20,7 +54,7 @@ func parseConfig() (string, string, error) {
 	}
 	defer file.Close()
 
-	var apiURL, apiKey string
+	var apiURL, apiKey, vaultCmd string
 	scanner := bufio.NewScanner(file)
 
 	for scanner.Scan() {
@@ -30,19 +64,16 @@ func parseConfig() (string, string, error) {
 			continue
 		}
 
-		if strings.HasPrefix(line, "api_url") {
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				apiURL = strings.TrimSpace(parts[1])
-			}
-		} else if strings.HasPrefix(line, "api_key") {
-			parts := strings.SplitN(line, "=", 2)
-			if len(parts) == 2 {
-				apiKey = strings.TrimSpace(parts[1])
-			}
+		switch {
+		case strings.HasPrefix(line, "api_url"):
+			apiURL = extractValue(line)
+		case strings.HasPrefix(line, "api_key_vault_cmd"):
+			vaultCmd = extractValue(line)
+		case strings.HasPrefix(line, "api_key"):
+			apiKey = extractValue(line)
 		}
 
-		if apiURL != "" && apiKey != "" {
+		if apiURL != "" && (apiKey != "" || vaultCmd != "") {
 			break
 		}
 	}
@@ -51,8 +82,15 @@ func parseConfig() (string, string, error) {
 		return "", "", fmt.Errorf("api_url not found in config")
 	}
 
+	if vaultCmd != "" {
+		apiKey, err = getAPIKeyFromVault(vaultCmd)
+		if err != nil {
+			return "", "", err
+		}
+	}
+
 	if apiKey == "" {
-		return "", "", fmt.Errorf("api_key not found in config")
+		return "", "", fmt.Errorf("neither api_key nor api_key_vault_cmd found in config")
 	}
 
 	parsedURL, err := url.Parse(strings.TrimSpace(apiURL))

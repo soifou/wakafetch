@@ -111,8 +111,11 @@ The config file should look like this:
 
 ```ini
 [settings]
-api_key = your-super-secret-api-key # Get your API key from your WakaTime/Wakapi settings page.
 api_url = https://wakatime.com/api # Optional: for Wakapi: https://wakapi.dev/api, or your self hosted instance URL
+# Get your API key from your WakaTime/Wakapi settings page.
+api_key = your-super-secret-api-key
+# Or if you use a vault to store the key, e.g. using pass
+api_key_vault_cmd = pass your-super-secret-api-key
 ```
 
 > [!NOTE]
