@@ -55,8 +55,12 @@ func parseConfig() (string, string, error) {
 	defer file.Close()
 
 	var apiURL, apiKey, vaultCmd string
-	scanner := bufio.NewScanner(file)
 
+	// Fetch api key from env var. If existing in the config file then it takes
+	// precedence over the env var.
+	apiKey = os.Getenv("WAKATIME_API_KEY")
+
+	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 
